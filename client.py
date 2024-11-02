@@ -4,10 +4,12 @@ import socket
 import time
 import argparse
 
+
 class ArgumentParser(argparse.ArgumentParser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.add_argument('server')
+        self.add_argument("server")
+
 
 logging.basicConfig(level=logging.INFO)
 
@@ -35,12 +37,15 @@ class Client:
                     audio_time = self.clientaudio.output_stream.get_time()
                     is_active = self.clientaudio.output_stream.is_active()
                     is_stopped = self.clientaudio.output_stream.is_stopped()
-                    print(f"\rLoad: {load:4.2} {input_latency=:2.4} {output_latency=:>4} {audio_time=:>8.3} active={is_active} stopped: {is_stopped}", end='')
+                    print(
+                        f"\rLoad: {load:4.2} {input_latency=:2.4} {output_latency=:>4} {audio_time=:>8.3} active={is_active} stopped: {is_stopped}",
+                        end="",
+                    )
                     time.sleep(1)
                 time.sleep(1)
                 print()
-                print("Stream is not active. Restarting!") 
-    
+                print("Stream is not active. Restarting!")
+
     def recv_pyaudio_callback_simple(self, in_data, frame_count, time_info, status):
         in_data = self.socket.recv(self.BUFFER)
         return (in_data, pyaudio.paContinue)
@@ -57,7 +62,7 @@ class Client:
         if bytes_remaining:
             in_data += self.socket.recv(bytes_remaining)
             bytes_remaining = self.clientaudio.BYTES_PER_CALLBACK - len(in_data)
-        assert(not(bytes_remaining))
+        assert not (bytes_remaining)
         # print(f'receive {len(in_data)}')
 
         # self.sample_size = pyaudio.get_sample_size(self.clientaudio.FORMAT)
@@ -66,16 +71,16 @@ class Client:
         # print(f"{expected_len=}")
         # print(f"{actual_len=}")
         return (in_data, pyaudio.paContinue)
-    
-    def handle_data(self,data):
-        self.num_data += 1 
-        print(f"\rreceived {len(data)} ({self.num_data})", end='')
+
+    def handle_data(self, data):
+        self.num_data += 1
+        print(f"\rreceived {len(data)} ({self.num_data})", end="")
 
 
 class ClientAudio:
     VOLUME = 0.025
     FORMAT = pyaudio.paInt32
-    FRAMES_PER_BUFFER=8
+    FRAMES_PER_BUFFER = 8
 
     def __init__(self):
         self.pyaudio = pyaudio.PyAudio()
@@ -113,12 +118,15 @@ class ClientAudio:
                 )
                 exit(3)
         logging.info("Recording device found!")
-        logging.debug("Device: {%s: %s}", self.output_device["index"], self.output_device["name"])
+        logging.debug(
+            "Device: {%s: %s}", self.output_device["index"], self.output_device["name"]
+        )
         self.SAMPLE_RATE = int(self.output_device["defaultSampleRate"])
         self.NUM_OUTPUT_CHANNELS = self.output_device["maxInputChannels"]
         sample_size = pyaudio.get_sample_size(self.FORMAT)
-        self.BYTES_PER_CALLBACK = sample_size * self.NUM_OUTPUT_CHANNELS * self.FRAMES_PER_BUFFER
-
+        self.BYTES_PER_CALLBACK = (
+            sample_size * self.NUM_OUTPUT_CHANNELS * self.FRAMES_PER_BUFFER
+        )
 
     def start(self, callback):
         self.output_stream = self.pyaudio.open(
@@ -132,14 +140,19 @@ class ClientAudio:
             input_device_index=self.output_device["index"],
         )
 
-    def example_callback(self, in_data=None, frame_count=None, time_info=None, status=None):
+    def example_callback(
+        self, in_data=None, frame_count=None, time_info=None, status=None
+    ):
         """
         - in_data: a buffer of audio
           type(in_data): bytes
           len(in_data): sample_size * channels * frames_per_buffer
         """
         # change OUTPUT to INPUT if the stream's `input` is True.
-        assert(len(in_data) == sample_size * self.NUM_OUTPUT_CHANNELS * self.FRAMES_PER_BUFFER) 
+        assert (
+            len(in_data)
+            == sample_size * self.NUM_OUTPUT_CHANNELS * self.FRAMES_PER_BUFFER
+        )
         return (in_data, pyaudio.paContinue)
 
     def print_level(self, in_data, frame_count, time_info, status):
@@ -147,10 +160,6 @@ class ClientAudio:
 
         print(f"\rLevel: {statistics.mean(in_data)}", end="")
         return (in_data, pyaudio.paContinue)
-
-
-
-
 
 
 if __name__ == "__main__":

@@ -10,12 +10,11 @@ logging.basicConfig(level=logging.INFO)
 class Handler(socketserver.BaseRequestHandler):
     data = "Hello client!".encode()
 
-
     def handle(self):
         self.server.serveraudio.start(self.sendall_pyaudio_callback)
         while True:
             time.sleep(1)
-     
+
     def sendall_pyaudio_callback(self, in_data, frame_count, time_info, status):
         # set this as a socketserver callback to stream the audio from device
         # self.request.sendall(in_data)
@@ -25,14 +24,13 @@ class Handler(socketserver.BaseRequestHandler):
 
     def handle_input(self, data):
         data = self.request.recv(1024)
-        # handle whatever the client sends us. 
-        print(data.decode()) # for now I have no ideas
-
-
+        # handle whatever the client sends us.
+        print(data.decode())  # for now I have no ideas
 
 
 class SocketServer(socketserver.TCPServer):
     allow_reuse_address = True
+
     def __init__(self, serveraudio, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.serveraudio = serveraudio
@@ -40,7 +38,7 @@ class SocketServer(socketserver.TCPServer):
 
 class ServerAudio:
     FRAMES_PER_BUFFER = 8
-    FORMAT=pyaudio.paInt32
+    FORMAT = pyaudio.paInt32
     pyaudio = pyaudio.PyAudio()
 
     def __init__(self):
@@ -79,9 +77,11 @@ class ServerAudio:
                 )
                 exit(3)
         logging.info("Recording device found!")
-        logging.debug("Device: {%s: %s}", self.output_device["index"], self.output_device["name"])
+        logging.debug(
+            "Device: {%s: %s}", self.output_device["index"], self.output_device["name"]
+        )
         self.SAMPLE_RATE = self.output_device["defaultSampleRate"]
-        assert(self.SAMPLE_RATE.is_integer())
+        assert self.SAMPLE_RATE.is_integer()
         self.SAMPLE_RATE = int(self.SAMPLE_RATE)
         self.NUM_INPUT_CHANNELS = self.output_device["maxInputChannels"]
         self.NUM_OUTPUT_CHANNELS = 2
@@ -94,8 +94,8 @@ class ServerAudio:
             frames_per_buffer=self.FRAMES_PER_BUFFER,
             input=True,
             input_device_index=self.output_device["index"],
-            stream_callback=callback
-        ) 
+            stream_callback=callback,
+        )
 
     def store_a_frame(self, in_data, frame_count, time_info, status):
         """
@@ -112,17 +112,19 @@ class ServerAudio:
 
 
 class Server:
-    HOST = ''
+    HOST = ""
     PORT = 35511
     BUFFER = 1024
+
     def __init__(self, *args, **kwargs):
         self.serveraudio = ServerAudio()
-        self.socketserver = SocketServer(self.serveraudio, (self.HOST, self.PORT), Handler)
+        self.socketserver = SocketServer(
+            self.serveraudio, (self.HOST, self.PORT), Handler
+        )
 
     def serve(self):
         with self.socketserver:
             self.socketserver.serve_forever()
-
 
 
 if __name__ == "__main__":
