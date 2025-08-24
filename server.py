@@ -1,6 +1,7 @@
 import pyaudiowpatch as pyaudio
 import logging
 import socketserver
+import ssl
 import time
 
 
@@ -31,9 +32,36 @@ class Handler(socketserver.BaseRequestHandler):
 class SocketServer(socketserver.TCPServer):
     allow_reuse_address = True
 
-    def __init__(self, serveraudio, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self,
+        serveraudio,
+        *tcp_server_args,
+        # certfile="cert.pem",
+        # keyfile="key.pem",
+        # ssl_version=ssl.PROTOCOL_TLS_SERVER,
+        **tcp_server_kwargs
+    ):
+        super().__init__(*tcp_server_args, **tcp_server_kwargs)
         self.serveraudio = serveraudio
+        # self.certfile = certfile
+        # self.keyfile = keyfile
+        # self.ssl_version = ssl_version
+        # self.ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        self.ssl_context.load_cert_chain(keyfile="server.key", certfile="server.crt")
+
+    def get_request(self):
+        newsocket, fromaddr = self.socket.accept()
+        connstream = self.ssl_context.wrap_socket(
+            newsocket,
+            server_side=True,
+            # server_side=False,
+            # server_hostname='localhost',
+            # certfile=self.certfile,
+            # keyfile=self.keyfile,
+            # ssl_version=self.ssl_version,
+        )
+        return connstream, fromaddr
 
 
 class ServerAudio:

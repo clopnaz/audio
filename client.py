@@ -1,6 +1,11 @@
+# import paramiko
+import ssl
 import pyaudiowpatch as pyaudio
 import logging
+import os
+import pathlib
 import socket
+import stat
 import time
 import argparse
 
@@ -14,6 +19,20 @@ class ArgumentParser(argparse.ArgumentParser):
 logging.basicConfig(level=logging.INFO)
 
 
+# class AskUserHostKeyPolicy(paramiko.MissingHostKeyPolicy):
+#     def missing_host_key(self, client, hostname, key):
+#         resp = input(
+#             f"{hostname} is not in known hosts file.\n- fingerprint: {key})\n\nSay 'yes' to add it: "
+#         )
+#         if resp == "yes":
+#             return
+#         else:
+#             paramiko.ssh_exception.SSHException(
+#                 f"User rejected {hostname} (fingerprint: {key})"
+#             )
+#         pass
+
+
 class Client:
     PORT = 35511
 
@@ -22,9 +41,26 @@ class Client:
         self.BUFFER = self.clientaudio.BYTES_PER_CALLBACK
         self.HOST = host
 
+        # self.ssh_client = paramiko.SSHClient()
+        # self.ssh_client.load_system_host_keys()
+        # self.ssh_client.set_missing_host_key_policy(AskUserHostKeyPolicy)
+        # self.ssh_client.connect(
+        #    hostname="self.host", port=35511, username="clopnaz"
+        # )
+        cafile = "server.crt"
+        certfile = "client.crt"
+        keyfile = "client.key"
+        self.ssl_context = ssl.SSLContext(
+            purpose=ssl.Purpose.CLIENT_AUTH, cafile=cafile
+        )
+        self.ssl_context.load_cert_chain(certfile=certfile, keyfile=keyfile)
+
     def communicate(self, data):
         while True:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as self.socket:
+                # self.socket = self.ssl_context.wrap_socket(self.socket,
+                #                                            server_side=False,
+                #                                            server_hostname='localhost')
                 self.socket.connect((self.HOST, self.PORT))
                 self.socket.sendall(data)
                 self.clientaudio.start(self.recv_pyaudio_callback_simple)
